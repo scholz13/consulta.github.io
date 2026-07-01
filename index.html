@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi sesión</title>
+
+  <style>
+    /* =============================================
+       TOKENS — cambiá solo estos valores para
+       modificar toda la paleta de colores.
+    ============================================= */
+    :root {
+      --bg:          #F7F6F4;
+      --surface:     #FFFFFF;
+      --border:      #E0DDDA;
+      --accent:      #4A7C6F;   /* verde pizarra — tranquilo, clínico */
+      --accent-soft: #EAF2F0;
+      --text-main:   #1C1C1C;
+      --text-muted:  #6B6B6B;
+      --radius:      10px;
+      --font:        -apple-system, BlinkMacSystemFont, "Segoe UI",
+                     Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* =============================================
+       RESET Y BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family:      var(--font);
+      background-color: var(--bg);
+      color:            var(--text-main);
+      font-size:        17px;
+      line-height:      1.65;
+      padding:          24px 0 80px;
+    }
+
+    /* =============================================
+       BARRA DE ACENTO LATERAL (firma visual)
+       Una línea izquierda del color acento recorre
+       cada sección abierta — orienta visualmente
+       sin distraer.
+    ============================================= */
+    .section-group {
+      max-width:  700px;
+      margin:     0 auto;
+      padding:    20px 16px 0;
+    }
+
+    .section-group h2 {
+      font-size:      0.70rem;
+      font-weight:    600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color:          var(--accent);
+      margin:         32px 0 10px 4px;
+    }
+
+    /* =============================================
+       ACORDEÓN — animado con JS
+       <details> actúa como contenedor de estado;
+       el panel interior se anima con max-height.
+    ============================================= */
+    details {
+      background:    var(--surface);
+      border:        1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow:      hidden;
+      transition:    box-shadow 0.3s, border-color 0.3s, transform 0.2s;
+    }
+
+    details[open] {
+      box-shadow:  0 4px 20px rgba(74,124,111,0.13);
+      border-color: var(--accent);
+      transform:   translateY(-1px);
+    }
+
+    /* Línea izquierda de acento cuando está abierto */
+    details[open] > summary {
+      border-left:      3px solid var(--accent);
+      background:       var(--accent-soft);
+    }
+
+    summary {
+      display:         flex;
+      align-items:     center;
+      justify-content: space-between;
+      gap:             12px;
+      cursor:          pointer;
+      padding:         20px 20px;
+      font-size:       1rem;
+      font-weight:     600;
+      color:           var(--text-main);
+      list-style:      none;
+      border-left:     3px solid transparent;
+      transition:      background 0.2s, border-color 0.25s;
+      -webkit-tap-highlight-color: transparent;
+      user-select:     none;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary:hover,
+    summary:focus-visible {
+      background: var(--accent-soft);
+      outline:    none;
+    }
+
+    /* Ícono chevron animado */
+    .chevron {
+      width:        22px;
+      height:       22px;
+      flex-shrink:  0;
+      border-radius: 50%;
+      background:   var(--border);
+      display:      flex;
+      align-items:  center;
+      justify-content: center;
+      transition:   background 0.25s, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      font-style:   normal;
+      font-size:    0.85rem;
+      color:        var(--text-muted);
+      line-height:  1;
+    }
+
+    details[open] .chevron {
+      transform:  rotate(180deg);
+      background: var(--accent);
+      color:      #fff;
+    }
+
+    /* =============================================
+       PANEL ANIMADO (Optimizado sin Lag)
+    ============================================= */
+    .panel {
+      max-height:  0;
+      overflow:    hidden;
+      transition:  max-height 0.25s cubic-bezier(0.25, 1, 0.5, 1),
+                   opacity    0.2s ease;
+      opacity:     0;
+    }
+
+    .panel.open {
+      opacity: 1;
+    }
+
+    /* =============================================
+       CONTENIDO DESPLEGADO
+    ============================================= */
+    .content {
+      padding:    10px 22px 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Animación de entrada de los hijos */
+    .content > * {
+      opacity:   0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    details[open] .content > * {
+      opacity:   1;
+      transform: translateY(0);
+    }
+
+    /* Stagger entre hijos */
+    details[open] .content > *:nth-child(1) { transition-delay: 0.04s; }
+    details[open] .content > *:nth-child(2) { transition-delay: 0.08s; }
+    details[open] .content > *:nth-child(3) { transition-delay: 0.12s; }
+    details[open] .content > *:nth-child(4) { transition-delay: 0.16s; }
+    details[open] .content > *:nth-child(5) { transition-delay: 0.20s; }
+    details[open] .content > *:nth-child(6) { transition-delay: 0.24s; }
+    details[open] .content > *:nth-child(7) { transition-delay: 0.28s; }
+
+    /* Párrafos */
+    .content p {
+      margin-top:  16px;
+      font-size:   0.97rem;
+      color:       var(--text-main);
+      line-height: 1.8;
+    }
+
+    /* Listas */
+    .content ul,
+    .content ol {
+      margin:      18px 0 0 22px;
+      font-size:   0.97rem;
+      line-height: 1.8;
+    }
+
+    .content li { margin-bottom: 12px; }
+
+    /* ── IMÁGENES Y GALERÍAS ─────────────────────────────── */
+    .content img {
+      display:       block;
+      max-width:     100%;
+      height:        auto;
+      margin:        16px auto 4px;
+      border-radius: 8px;
+      border:        1px solid var(--border);
+    }
+
+    .image-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .image-gallery img {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transition: transform 0.2s;
+    }
+
+    .image-gallery img:hover {
+      transform: translateY(-2px);
+    }
+
+    .content .img-caption {
+      text-align:  center;
+      font-size:   0.85rem;
+      color:       var(--text-muted);
+      margin-top:  8px;
+      line-height: 1.5;
+    }
+
+    /* ── LISTA DE VIDEOS ───────────────────────────────── */
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .video-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .video-item a.btn {
+      margin-top: 0;
+      align-self: flex-start;
+    }
+
+    .video-item .img-caption {
+      text-align: left;
+      margin: 0;
+    }
+
+    /* ── BOTONES / ENLACES (Todos Verdes) ───────────────────── */
+    .content a.btn {
+      display:        inline-block;
+      margin-top:      14px;
+      padding:         10px 18px;
+      background:      var(--accent);
+      color:           #fff;
+      border-radius:   7px;
+      text-decoration: none;
+      font-size:       0.88rem;
+      font-weight:     600;
+      letter-spacing:  0.02em;
+      transition:      opacity 0.15s, background 0.2s;
+    }
+
+    .content a.btn:hover { opacity: 0.85; }
+
+    .content a.btn.secundario {
+      background:  var(--accent);
+      color:       #fff;
+      border:      none;
+    }
+
+    .content a.btn.secundario:hover {
+      background: var(--accent);
+      opacity: 0.85;
+    }
+
+    /* Enlace de texto inline normal */
+    .content a {
+      color:           var(--accent);
+      text-decoration: underline;
+    }
+
+    /* ── NOTA / CALLOUT ──────────────────────── */
+    .nota {
+      background:    var(--accent-soft);
+      border-left:   3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      padding:       12px 14px;
+      margin-top:    14px;
+      font-size:     0.90rem;
+      color:         var(--text-main);
+    }
+
+    /* ── SEPARADOR ───────────────────────────── */
+    .content hr {
+      border:     none;
+      border-top: 1px solid var(--border);
+      margin:     18px 0;
+    }
+
+    /* =============================================
+       PIE DE PÁGINA
+    ============================================= */
+    footer {
+      text-align:  center;
+      padding:     40px 16px 20px;
+      font-size:   0.78rem;
+      color:       var(--text-muted);
+    }
+
+    /* =============================================
+       RESPONSIVE — pantallas pequeñas
+    ============================================= */
+    @media (max-width: 480px) {
+      body       { font-size: 16px; }
+      summary    { padding: 16px 14px; font-size: 0.95rem; }
+      .content   { padding: 8px 16px 24px; }
+      .image-gallery { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      summary, details, .panel, .content > *, .image-gallery img { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="section-group">
+    <h2>01 · Quién soy</h2>
+
+    <details>
+      <summary>¿Por qué pido esta evaluación? <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+            Desde que tengo memoria, siempre me he sentido diferente a las demás personas. Hace poco tiempo, un amigo que tiene autismo y TDAH, bromeando, me pasó un enlace para completar un test de autismo. Cuando completaba el test, me sentía raro porque pensaba: "Yo hago estas cosas". Por ejemplo, mover las manos de maneras extrañas, cansarme luego de actividades sociales, abrumarme con cosas pequeñas, enojarme por no tener un plan, que me cambien mis rutinas, etc. 
+          </p>
+
+          <p>
+            No digo que necesariamente sería autismo lo que tengo, pero sí quiero verlo. De hecho, creo que mi vida mejoró al creer que lo tengo, ya que ya no me estoy presionando con cosas como antes, pero quiero verlo, ya que son muchas similitudes. Quizás no sea TEA, pero igual podría tener alguna neurodivergencia.
+          </p>
+
+          <div class="nota">
+            💬 <strong>Lo que más me cuesta decir en voz alta:</strong><br>
+            siento que muchas veces actúo como deberia reaccionar a ciertas cosas y cuando algo sale de mis planes me quedo helado y quiero cambiar de tema.
+          </div>
+
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Historia relevante / contexto familiar <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+            Como te dije en la sesión, sofri mucho bullying en la escuela, desde el jardín hasta el noveno grado, me afecto mucho, desde los 10 años se genero un sentimiento que era mejor estar muerto francamente, no eran ideas de hacerlo yo mismo pero que si que llegara en algún momento
+          </p>
+          <p>También siento que en realidad no quiero tanto, pero a la vez soy super empático y quiero ayudar a todos. Me pasa que mis familiares cuentan algo y mi cabeza está en otras cosas y no hago caso, ej. mi mamá cuenta lo mal que se siente por alguna enfermedad y yo estoy en mi cabeza pensando en alguna serie o película o cualquier otro tema y como que en mi cabeza se genero el pensamiento de que no me importa de lo que me hablan, pero luego también amo a mi mami, no hay persona en el mundo a la que quiera más que a ella. De hecho, gané una beca solo para ayudarla y verla feliz. Tengo la meta de tener dinero y llevarla con un buen doctor para que se cure de todo lo que tiene.</p>
+<div class="nota">
+            💬 <strong>Lo que más me cuesta decir en voz alta:</strong><br>
+            Recuerdo que mi abuelo murio en 2019 y mi abuela en 2021 y francamente no lo senti mucho, obviamente estaba triste pero era mas que nada por verle a mi mami triste, yo tengo la teoria que no lo senti tanto porque yo no hablaba mucho con ellos, pero no eran distantes de hecho iba bastante a su casa solo que no le entendia mucho ya que la mayoria de las cosas que decian era en guarani.
+          </div>
+
+        </div>
+      </div>
+    </details>
+
+  </div><div class="section-group">
+    <h2>02 · Señales que noto en mí</h2>
+
+    <details>
+      <summary>Sensibilidad sensorial <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+           En cuanto a la sensibilidad, desde que tengo memoria no me gustan las frutas ni verduras. Creo que cuando era muy pequeño comía, pero de repente dejé de hacerlo. No me gusta cómo se sienten en mi boca algunas cosas. Realmente recuerdo varios pensamientos que tuve al comer pescado o tomar un jugo y decía: "¿Por qué no puedo comer esto si es que me gusta el sabor?". Recuerdo que mis familiares me mentían luego para que comiera aunque sea un poco. Literalmente trituraban las verduras y podía comer bien, pero si encontraba un poco ya no lo hacía. Detesto la parte final de los jugos cuando tienen partes pequeñas de cuando se trituró y no se licuó bien. No lo sé, no me gusta y me dan ganas de vomitar, y me lagrimea todo el ojo cuando me pasa eso.
+          </p>
+          
+          <p>
+            También siento sensibilidad a la luz, tengo astigmatismo e hipermetropía, no llegué a mirar si eso puede afectar, pero no puedo ni mirar la luz del sol ni por un segundo. Por ejemplo, cuando mi papá está trabajando y hay un solazo, él puede seguir manejando, pero yo no puedo mirar y cierro mis ojos.
+          </p>
+          <p>
+            También me pasa mucho que no huelo cosas. Por ejemplo, alguien huele algo de mal olor y yo no lo siento. También me pasa que me preguntan cómo huele mi perfume y yo no huelo nada. Muchas veces no sé a qué huelen algunas cosas, en especial los perfumes. Por ejemplo, si dicen que huele a limón y yo no percibo ese olor.
+          </p>
+              
+
+          <div class="nota">
+            🔊 En momentos de sobrecarga sensorial lo que hago es:<br>
+          En el caso de la luz miro para abajo siempre y lo evito y en la comida siempre le termino quitando lo que no me gusta
+          </div>
+
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Comunicación y relaciones sociales <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>No hablo de una forma normal, tengo una voz muy aguda y me trabo demasiado al hablar. En relaciones sociales nunca tuve muchas amistades. Me suelen molestar las pláticas cotidianas como "¿Hola, cómo estás?". Yo pienso: "¿Por qué me preguntas eso si no te importa la respuesta?". También en la escuela, con saludar me pasaba eso. A mis amigos no quería saludarlos, pensaba: "¿Por qué los voy a saludar si los veo y hablo con ellos todos los días?". Pero al final lo hacía porque todos lo hacen.</p>
+
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Rutinas, rigidez y cambios inesperados <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+            Mis rutinas son sagradas para mí y si me las quitan, me enojo y reacciono de malas maneras. Recuerdo en noviembre del año pasado que un mejor amigo de la escuela, con el cual me había distanciado mucho, llegó a mi trabajo y él quería que saliéramos juntos para ir en el colectivo juntos. Y a mí me había agobiado porque yo ya tenía mi rutina de estar solo en el colectivo, estudiar y hacer cosas. También tenía mi rutina de no hablar tanto y él realmente quería hablarme.
+          </p>
+
+          <ul>
+            <li>Mi rutina de trabajo es: <br>Me despierto a las 6:00 y apago la alarma, duermo 5 minutos más, luego me levanto y me cepillo. Después plancho mi ropa y me voy a trabajar. A las 7:05 llego a mi parada y al trabajo a las 7:40.</li>
+            <li>A las 8:00 desayuno hasta las 8:50 y después lavo mis cubiertos. A las 12:30 almuerzo y de 13:00 hasta las 13:50 veo una serie y después lavo mis cubiertos y mis dientes.</li>
+            <li>A las 15:00 me voy al baño y trabajo hasta las 17:30, luego camino hasta mi parada y llego a las 18:00 y llego a casa a las 19:00 y ahí ya suelo merendar y a veces dormir o uso mi celular y luego me baño y duermo.</li>
+          </ul>
+
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Intereses intensos / áreas de foco <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+           Amo mucho las series/peliculas. Me pasa que las veo y siento que muestran mucho cómo me siento y las veo plasmadas ahí. One Piece realmente siento que me salvó la vida, amo a cada uno de los personajes y me identifico con varios.
+          </p>
+          <p>Me gusta también la tecnología. Varias veces, de hecho, hicimos una página yo y mis amigos para mi escuela como un proyecto y desde ahí aprendí a hacerlo. Por eso te hice esta página para mostrarte mis cosas, así no me aburro al hacerlo. También las matemáticas me gustan, aunque no soy tan bueno.</p>
+          <p>Me gustaría que veas algunas cosas si queres ya que así me entenderías más</p>
+
+          <ul>
+            <li>Capitulo 283 de one piece</li>
+            <li>Capitulo 1136 de one piece</li>
+            <li>La pelicula a silent voice o una voz silenciosa en español (este si urgente luego demasiado me identifico con los 2)</li>
+          </ul>
+
+        </div>
+      </div>
+    </details>
+
+  </div><div class="section-group">
+    <h2>03 · Cómo me afecta hoy</h2>
+
+    <details>
+      <summary>En el trabajo / estudio <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>En el trabajo siento que debo actuar mucho. Muchas veces quiero moverme o hacer gestos, pero debo estar pensando constantemente en que debo verme normal. Me afecta también eso que dije de las charlas cotidianas que me molestan. Recuerdo que el martes 2 de junio salí con mis compañeros a almorzar y por la tarde estaba demasiado cansado por esa interacción social.</p>
+          <p>También, si algo no me sale a mí, yo suelo postergarlo o lo dejo, y en el trabajo no puedo hacer eso todo el tiempo y puedo derrumbarme enfrente de todos por estupideces que eran macanadas.</p>
+         
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>En mi vida cotidiana y autocuidado <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>Desde que era chico, nunca entendía de lo que me hablaban. Siempre sentí que debía esforzarme de más. Tardé mucho tiempo en aprender a leer; lo hice recién en quinto grado. También soy bastante inoportuno e increíblemente sincero, y me dificulta mucho saber si alguien está siendo malo conmigo. Por ejemplo, en mi trabajo nos dieron la orden de que si los clientes se retrasan en el cronograma a propósito, debemos avisar. Y yo en mi cabeza decía: "¿Cómo voy a darme cuenta de eso😭</p>
+          <p>Tampoco miro a los ojos, es increíblemente incómodo y miro a cualquier lado. Tengo un juguete que es el cubo Rubik y lo armo en mi trabajo, lo cual me relaja demasiado</p>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cómo me siento emocionalmente con todo esto <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+
+          <p>
+            Siempre me sentí un bicho raro, me culpaba por pensamientos que tenía cuando era niño, pero ahora mismo, viendo todo esto, realmente me siento mucho mejor, siento que estoy aprendiendo a vivir recién.
+          </p>
+          <p>
+            Yo, como dije, no sé si tengo o no, pero realmente creo que cambió mi vida al pensar que lo tengo.
+          </p>
+
+        </div>
+      </div>
+    </details>
+
+  </div><div class="section-group">
+    <h2>04 · Material de referencia</h2>
+
+    <details>
+      <summary>El primer test <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+          <a class="btn" href="https://autismtestonline.org/es/test/raads-r?hl=es-ES" target="_blank" rel="noopener">
+           Entra aqui para ver el test
+          </a>
+          <div class="image-gallery">
+            <img src="test2.jpeg" alt="Descripción de la imagen" />
+            <img src="test1.jpeg" alt="Descripción de la imagen" />
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>El segundo test <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+          <a class="btn secundario" href="https://autismtestonline.org/es/test/cat-q?hl=es-ES" target="_blank" rel="noopener">
+           Entra aqui para ver el test
+          </a>
+          <div class="image-gallery">
+            <img src="test4.jpeg" alt="Descripción de la imagen" />
+            <img src="test3.jpeg" alt="Descripción de la imagen" />
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>El tercer test, en este hice 39 puntos<i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+             <a class="btn" href="https://espectroautista.info/AQ-es.html#P36" target="_blank" rel="noopener"> 
+              Entra aqui para ver el test
+          </a>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>EL cuarto test, en este hice 39 puntos<i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+          <a class="btn" href="https://consulta-psicologica.com/tests-psicologicos/est-cociente-espectro-autista-aq50/?hl=es-ES" target="_blank" rel="noopener">
+            Entra aqui para ver el test
+          </a>
+        </div>
+      </div>
+    </details>
+
+    <details>
+        <summary>El quinto test <i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+          <a class="btn secundario" href="https://embrace-autism.com/raads-r/" target="_blank" rel="noopener">
+          Entra aqui para ver el test
+          </a>
+          <div class="image-gallery">
+            <img src="test6.jpeg" alt="Descripción de la imagen" />
+            <img src="test5.jpeg" alt="Descripción de la imagen" />
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Videos de youtube con los que me identifico<i class="chevron">▾</i></summary>
+      <div class="panel">
+        <div class="content">
+          
+          <p><strong>Material audiovisual de apoyo:</strong></p>
+
+          <div class="video-list">
+            <div class="video-item">
+              <a class="btn secundario" href="https://www.youtube.com/watch?v=8WeA7hW2wZQ" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+            </div>
+          <div class="video-list">
+            <div class="video-item">
+              <a class="btn secundario" href="https://youtu.be/7Pifm5OozYc?si=pvsYm8q4Fr8T6Nk1" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+              <div class="img-caption">De este video me llamo mucho la atención lo anecdota que conto de su amigo de la infancia</div>
+            </div>
+
+            <div class="video-item">
+              <a class="btn secundario" href="https://www.youtube.com/watch?si=IDej8ob62sxK9F4T&v=xgyos4fcdWw&feature=youtu.be" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+              <div class="img-caption">De este video me llamo mucho la atención lo que dijo de las caras, yo realmente siento que no puedo describir ni a mi mami</div>
+            </div>
+
+            <div class="video-item">
+              <a class="btn secundario" href="https://www.youtube.com/watch?si=j8vf4PFs4iL2sL4-&v=p0jvM6mc6SA&feature=youtu.beE" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+            </div>
+
+            <div class="video-item">
+              <a class="btn secundario" href="https://www.youtube.com/watch?si=6GbACLDmkOXmYaF5&v=R-sun7Z0UoA&feature=youtu.be" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+              <div class="img-caption">Este es mi video "favorito", me identificomucho con lo que dice en especial lo que dice en el minuto 14:30 al 22:00</div>
+            </div>
+
+            <div class="video-item">
+              <a class="btn secundario" href="https://youtu.be/HYHvWxKo7-I?si=_Pl3Eaq8t09Sf6-L" target="_blank" rel="noopener">Entra aqui para ver el video</a>
+              <div class="img-caption">La parte donde dice eso de que estos bichos son buenos me da mucha risa, re hago esas cosas yo.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </details>
+
+  </div><footer>
+    
+  </footer>
+
+  <script>
+    document.querySelectorAll('details').forEach(details => {
+      const summary = details.querySelector('summary');
+      const panel   = details.querySelector('.panel');
+
+      // Inicializar paneles cerrados
+      panel.style.maxHeight = '0px';
+
+      summary.addEventListener('click', e => {
+        e.preventDefault(); // Tomamos el control absoluto del toggle
+
+        const isOpening = !details.hasAttribute('open');
+
+        if (isOpening) {
+          // 1. Cierre inmediato de los otros paneles abiertos
+          document.querySelectorAll('details[open]').forEach(openDetail => {
+            const openPanel = openDetail.querySelector('.panel');
+            openPanel.style.maxHeight = '0px';
+            openPanel.classList.remove('open');
+            openDetail.removeAttribute('open');
+          });
+
+          // 2. Abrir el panel actual con velocidad optimizada
+          details.setAttribute('open', '');
+          panel.classList.add('open');
+          panel.style.maxHeight = panel.scrollHeight + 'px';
+
+          // 3. Anclar el título suavemente al inicio (arriba) de la pantalla.
+          // Esto evita que la sección "vuele" hacia arriba al cerrarse el panel anterior.
+          setTimeout(() => {
+            details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+
+        } else {
+          // Cerrar el panel actual de forma limpia y rápida
+          panel.style.maxHeight = '0px';
+          panel.classList.remove('open');
+          setTimeout(() => {
+            details.removeAttribute('open');
+          }, 250); // Sincronizado con los 0.25s de la transición CSS
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
